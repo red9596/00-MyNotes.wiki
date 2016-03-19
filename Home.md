@@ -1,5 +1,5 @@
 ##CSDN引用地址：
-http://blog.csdn.net/deirdre/article/details/5452624
+[deirdre](http://blog.csdn.net/deirdre/article/details/5452624)
 在讨论全局变量之前我们先要明白几个基本的概念：
 
 #编译单元(模块)：
@@ -18,12 +18,13 @@ extern有两个作用，第一个,当它与"C"一起连用时，如: extern "C" 
 以上已经说了extern的作用，下面我们来举个例子,如: 
 在test1.h中有下列声明:
 
-    #ifndef TEST1H
+`#ifndef TEST1H
 #define TEST1H
 extern char g_str[]; // 声明全局变量g_str
 void fun1();
-#endif
+#endif`
 在test1.cpp中
+`
 #include "test1.h"
 
 char g_str[] = "123456"; // 定义全局变量g_str
@@ -31,15 +32,15 @@ char g_str[] = "123456"; // 定义全局变量g_str
 void fun1()
 {
 cout << g_str << endl;
-}
+}`
 
 以上是test1模块， 它的编译和连接都可以通过,如果我们还有test2模块也想使用g_str,只需要在原文件中引用就可以了
+`
 #include "test1.h"
-
 void fun2()
 {
 cout << g_str << endl;
-}
+}`
 以上test1和test2可以同时编译连接通过，如果你感兴趣的话可以用ultraEdit打开test1.obj,你可以在里面着"123456"这个字符串,但是你却不能在test2.obj里面找到，这是因为g_str是整个工程的全局变量，在内存中只存在一份, test2.obj这个编译单元不需要再有一份了，不然会在连接时报告重复定义这个错误!
 有些人喜欢把全局变量的声明和定义放在一起，这样可以防止忘记了定义，如把上面test1.h改为
 extern char g_str[] = "123456"; // 这个时候相当于没有extern
