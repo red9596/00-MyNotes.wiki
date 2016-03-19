@@ -17,7 +17,8 @@ extern有两个作用，第一个,当它与"C"一起连用时，如: extern "C" 
 ##用extern修饰的全局变量
 以上已经说了extern的作用，下面我们来举个例子,如: 
 在test1.h中有下列声明:
-#ifndef TEST1H
+
+    #ifndef TEST1H
 #define TEST1H
 extern char g_str[]; // 声明全局变量g_str
 void fun1();
