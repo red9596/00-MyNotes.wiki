@@ -18,89 +18,89 @@ extern有两个作用，第一个,当它与"C"一起连用时，如: extern "C" 
 以上已经说了extern的作用，下面我们来举个例子,如: 
 在test1.h中有下列声明:
 
-`#ifndef TEST1H
-#define TEST1H
-extern char g_str[]; // 声明全局变量g_str
-void fun1();
-#endif`
+`#ifndef TEST1H`
+`#define TEST1H`
+`extern char g_str[]; // 声明全局变量g_str`
+`void fun1();`
+`#endif`
 在test1.cpp中
-`
-#include "test1.h"
 
-char g_str[] = "123456"; // 定义全局变量g_str
+`#include "test1.h"`
 
-void fun1()
-{
-cout << g_str << endl;
-}`
+`char g_str[] = "123456"; // 定义全局变量g_str`
+
+`void fun1()`
+`{`
+`cout << g_str << endl;`
+`}`
 
 以上是test1模块， 它的编译和连接都可以通过,如果我们还有test2模块也想使用g_str,只需要在原文件中引用就可以了
-`
-#include "test1.h"
-void fun2()
-{
-cout << g_str << endl;
-}`
+
+`#include "test1.h"`
+`void fun2()`
+`{`
+`cout << g_str << endl;`
+`}`
 以上test1和test2可以同时编译连接通过，如果你感兴趣的话可以用ultraEdit打开test1.obj,你可以在里面着"123456"这个字符串,但是你却不能在test2.obj里面找到，这是因为g_str是整个工程的全局变量，在内存中只存在一份, test2.obj这个编译单元不需要再有一份了，不然会在连接时报告重复定义这个错误!
 有些人喜欢把全局变量的声明和定义放在一起，这样可以防止忘记了定义，如把上面test1.h改为
-extern char g_str[] = "123456"; // 这个时候相当于没有extern
+`extern char g_str[] = "123456"; // 这个时候相当于没有extern`
 然后把test1.cpp中的g_str的定义去掉,这个时候再编译连接test1和test2两个模块时，会报连接错误，这是因为你把全局变量g_str的定义放在了头文件之后，test1.cpp这个模块包含了test1.h所以定义了一次g_str,而 test2.cpp也包含了test1.h所以再一次定义了g_str, 这个时候连接器在连接test1和test2时发现两个g_str。如果你非要把g_str的定义放在test1.h中的话，那么就把test2的代码中#include "test1.h"去掉 换成:
-extern char g_str[];
-void fun2()
-{
-cout << g_str << endl;
-}
+`extern char g_str[];`
+`void fun2()`
+`{`
+`cout << g_str << endl;`
+`}`
 这个时候编译器就知道g_str是引自于外部的一个编译模块了，不会在本模块中再重复定义一个出来，但是我想说这样做非常糟糕，因为你由于无法在test2.cpp中使用#include "test1.h", 那么test1.h中声明的其他函数你也无法使用了，除非也用都用extern修饰，这样的话你光声明的函数就要一大串，而且头文件的作用就是要给外部提供接口使用的，所以 请记住， 只在头文件中做声明，真理总是这么简单。
 
 用static修饰的全局变量
 首先，我要告诉你static与extern是一对“水火不容”的家伙，也就是说extern和static不能同时修饰一个变量；其次，static修饰的全局变量声明与定义同时进行，也就是说当你在头文件中使用static声明了全局变量后，它也同时被定义了；最后，static修饰全局变量的作用域只能是本身的编译单元，也就是说它的“全局”只对本编译单元有效，其他编译单元则看不到它,如:
 test1.h:
-#ifndef TEST1H
-#define TEST1H
-static char g_str[] = "123456"; 
-void fun1();
-#endif
+`#ifndef TEST1H`
+`#define TEST1H`
+`static char g_str[] = "123456"; `
+`void fun1();`
+`#endif`
 
-test1.cpp:
-#include "test1.h"
+`test1.cpp:`
+`#include "test1.h"`
 
-void fun1()
-{
-cout << g_str << endl;
-}
+`void fun1()`
+`{`
+`cout << g_str << endl;`
+`}`
 
-test2.cpp
-#include "test1.h"
+`test2.cpp`
+`#include "test1.h"`
 
-void fun2()
-{
-cout << g_str << endl;
-}
+`void fun2()`
+`{`
+`cout << g_str << endl;`
+`}`
 
 以上两个编译单元可以连接成功, 当你打开test1.obj时，你可以在它里面找到字符串"123456", 同时你也可以在test2.obj中找到它们，它们之所以可以连接成功而没有报重复定义的错误是因为虽然它们有相同的内容，但是存储的物理地址并不一样，就像是两个不同变量赋了相同的值一样，而这两个变量分别作用于它们各自的编译单元。
 也许你比较较真，自己偷偷的跟踪调试上面的代码,结果你发现两个编译单元（test1, test2）的g_str的内存地址相同，于是你下结论static修饰的变量也可以作用于其他模块，但是我要告诉你，那是你的编译器在欺骗你，大多数编译器都对代码都有优化功能，以达到生成的目标程序更节省内存，执行效率更高，当编译器在连接各个编译单元的时候，它会把相同内容的内存只拷贝一份，比如上面的"123456", 位于两个编译单元中的变量都是同样的内容，那么在连接的时候它在内存中就只会存在一份了， 如果你把上面的代码改成下面的样子，你马上就可以拆穿编译器的谎言:
 test1.cpp:
-#include "test1.h"
+`#include "test1.h"`
 
-void fun1()
-{
-g_str[0] = 'a';
-cout << g_str << endl;
-}
+`void fun1()`
+`{`
+`g_str[0] = 'a';`
+`cout << g_str << endl;`
+`}`
 
-test2.cpp
-#include "test1.h"
+`test2.cpp`
+`#include "test1.h"`
 
-void fun2()
-{
-cout << g_str << endl;
-}
+`void fun2()`
+`{`
+`cout << g_str << endl;`
+`}`
 
-void main()
-{
-fun1(); // a23456
-fun2(); // 123456
-}
+`void main()`
+`{`
+`fun1(); // a23456`
+`fun2(); // 123456`
+`}`
 
 这个时候你在跟踪代码时，就会发现两个编译单元中的g_str地址并不相同，因为你在一处修改了它，所以编译器被强行的恢复内存的原貌，在内存中存在了两份拷贝给两个模块中的变量使用。
 
@@ -108,8 +108,8 @@ fun2(); // 123456
 
 3 const修饰的全局常量
 const修饰的全局常量用途很广，比如软件中的错误信息字符串都是用全局常量来定义的。const修饰的全局常量据有跟static相同的特性，即它们只能作用于本编译模块中，但是const可以与extern连用来声明该常量可以作用于其他编译模块中, 如
-extern const char g_str[];
+`extern const char g_str[];`
 然后在原文件中别忘了定义:
-const char g_str[] = "123456”;
+`const char g_str[] = "123456”;`
 
 所以当const单独使用时它就与static相同，而当与extern一起合作的时候，它的特性就跟extern的一样了！所以对const我没有什么可以过多的描述，我只是想提醒你，const char* g_str = "123456" 与 const char g_str[] = "123465"是不同的， 前面那个const 修饰的是char * 而不是g_str,它的g_str并不是常量，它被看做是一个定义了的全局变量（可以被其他编译单元使用）， 所以如果你像让char g_str遵守const的全局常量的规则，最好这么定义const char const g_str="123456".
